@@ -1,51 +1,59 @@
+
 services:
+
   app:
-    build: .
-    container_name: doctor-appointment
-    ports:
-    - "127.0.0.1:8000:9000"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: doctor-appointment-app
     restart: unless-stopped
-    env_file:
-      - .env
+    working_dir: /var/www/html
     volumes:
-      - ./.env:/var/www/html/.env:ro
+      - .:/var/www/html
     depends_on:
       mysql:
         condition: service_healthy
     networks:
-      - app-network
+      - doctor-network
+
+  nginx:
+    image: nginx:latest
+    container_name: doctor-appointment-nginx
+    restart: unless-stopped
+    ports:
+      - "8001:80"
+    volumes:
+      - .:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - doctor-network
 
   mysql:
-    image: mysql:5.7
-    container_name: mysql-db
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: doctor_appointment
-      MYSQL_USER: test
-      MYSQL_PASSWORD: test
-    ports:
-      - "3306:3306"
+    image: mysql:8.0
+    container_name: doctor-appointment-mysql
     restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: omprakash
+      MYSQL_USER: opp
+      MYSQL_PASSWORD: omp
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin","ping","-h","localhost","-u","root","-proot"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 30s
     networks:
-     - app-network
+      - doctor-network
 
-  
-
-
-networks:
-   app-network:
 volumes:
   mysql-data:
 
-
-
-
-
+networks:
+  doctor-network:
+    driver: bridge
