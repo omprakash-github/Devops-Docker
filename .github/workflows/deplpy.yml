@@ -20,6 +20,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      # PHP setup
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -27,15 +28,33 @@ jobs:
           extensions: mbstring, pdo_mysql, bcmath
           coverage: none
 
+      # Install PHP dependencies
+      - name: Install Composer Dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      # Node.js setup
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # Install frontend dependencies
+      - name: Install Node Dependencies
+        run: npm ci
+
+      # Build Vite assets
+      - name: Build Frontend Assets
+        run: npm run build
+
+      # Prepare Laravel environment
       - name: Prepare Environment
         run: cp .env.example .env
-
-      - name: Install Dependencies
-        run: composer install --no-interaction --prefer-dist
 
       - name: Generate Laravel Key
         run: php artisan key:generate
 
+      # Run tests
       - name: Run Laravel Tests
         run: php artisan test
 
