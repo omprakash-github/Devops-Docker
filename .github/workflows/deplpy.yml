@@ -1,71 +1,70 @@
 
-name: Deploy Laravel Doctor Appointment
+name: Laravel CI/CD
 
 on:
   push:
     branches:
       - main
 
-  workflow_dispatch:
+permissions:
+  contents: read
 
 jobs:
-  deploy:
-    name: Deploy to AWS EC2
+
+  # FIRST JOB: TEST
+  test:
+    name: Test Laravel Application
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy application on EC2
-        env:
-          EC2_HOST: ${{ secrets.EC2_HOST }} 
-          EC2_USER: ${{ secrets.EC2_USER }}
-          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
-          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-        run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_mysql, bcmath
+          coverage: none
 
-          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+      - name: Prepare Environment
+        run: cp .env.example .env
 
-          printf '%s\n' "$EC2_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
+      - name: Install Dependencies
+        run: composer install --no-interaction --prefer-dist
 
-          ssh -i ~/.ssh/deploy_key \
-            -o StrictHostKeyChecking=yes \
-            "$EC2_USER@$EC2_HOST" << 'EOF'
+      - name: Generate Laravel Key
+        run: php artisan key:generate
 
-            set -e
-
-            echo "Starting deployment..."
-
-            cd ~/doctor_appointment
+      - name: Run Laravel Tests
+        run: php artisan test
 
 
-            echo "Pulling latest code..."
-            git pull --ff-only origin main
+  # SECOND JOB: BUILD AND PUSH
+  build:
+    name: Build and Push Docker Image
+    needs: test
+    runs-on: ubuntu-latest
 
-            echo "copying .env file..."
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-            if [ ! -f .env]; then
-              cp .env.example .env
-            else
-              echo ".env file already exists"
-            fi
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-          
-            echo "Building Docker image..."
-            docker compose build app
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-            echo "Restarting containers..."
-            docker compose up -d  
-
-            echo "Running database migrations..."
-            docker compose exec -T app php artisan migrate --force
-
-             echo "generating application key..."
-             docker compose exec -T app php artisan key:generate
-
-            echo "Deployment completed successfully!"
-
-          EOF
+      - name: Build and Push Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/doctor-appointment:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/doctor-appointment:${{ github.sha }}
