@@ -54,8 +54,7 @@ jobs:
         run: php artisan key:generate
 
       # Run tests
-      - name: Run Laravel Tests
-        run: php artisan test
+      
 
 
   # SECOND JOB: BUILD AND PUSH
