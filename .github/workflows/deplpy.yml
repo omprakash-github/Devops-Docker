@@ -10,3 +10,8 @@ jobs:
       - name: making foldee or directory
         run: |
           mkdir -p myfolder
+  Another job:
+    steps:
+     - name: Code to use
+       run: |
+          echo "hello world"
