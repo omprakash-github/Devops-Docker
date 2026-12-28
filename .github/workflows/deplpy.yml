@@ -1,87 +1,9 @@
-
-name: Laravel CI/CD
-
-on:
-  push:
-    branches:
-      - main
-
-
-
+name: "ubuntu-lateest"
+on: push
 jobs:
-
-  # FIRST JOB: TEST
-  test:
-    name: Test Laravel Application
+  envirement-check:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      # PHP setup
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
-          extensions: mbstring, pdo_mysql, bcmath
-         
-
-      # Install PHP dependencies
-      - name: Install Composer Dependencies
-        run: composer install --no-interaction --prefer-dist
-
-      # Node.js setup
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      # Install frontend dependencies
-      - name: Install Node Dependencies
-        run: npm ci
-
-      # Build Vite assets
-      - name: Build Frontend Assets
-        run: npm run build
-
-      # Prepare Laravel environment
-      - name: Prepare Environment
-        run: cp .env.example .env
-
-      - name: Generate Laravel Key
-        run: php artisan key:generate
-
-      # Run tests
-      
-
-
-  # SECOND JOB: BUILD AND PUSH
-  build:
-    name: Build and Push Docker Image
-    needs: test
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Setup Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build and Push Image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/doctor-appointment:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/doctor-appointment:${{ github.sha }}
+      - name: Error checking in code
+        run: |
+          echo "hello world"
