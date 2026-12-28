@@ -7,3 +7,6 @@ jobs:
       - name: Error checking in code
         run: |
           echo "hello world"
+      - name: making foldee or directory
+        run: |
+          mkdir -p myfolder
