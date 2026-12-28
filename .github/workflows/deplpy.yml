@@ -1,16 +1,25 @@
-name: "ubuntu-lateest"
-on: push
+
+name: ubuntu-latest
+
+on:
+  push:
+
 jobs:
-  envirement-check:
+  environment-check:
     runs-on: ubuntu-latest
+
     steps:
       - name: Error checking in code
         run: |
           echo "hello world"
-      - name: making foldee or directory
+
+      - name: Making folder or directory
         run: |
           mkdir -p myfolder
-  Another job:
+
+  another-job:
+    runs-on: ubuntu-latest
+
     steps:
       - name: Code to use
         run: |
